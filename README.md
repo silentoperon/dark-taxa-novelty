@@ -133,5 +133,5 @@ second version is ever needed it will sit beside this one, not replace it.
 
 ---
 
-Built by [Silent Operon](https://bioxcompute.com). Code:
+Built by [Silent Operon](https://silentoperon.com). Code:
 [github.com/silentoperon/eh14x](https://github.com/silentoperon/eh14x)
