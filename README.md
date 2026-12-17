@@ -230,21 +230,34 @@ the 4-mer baselines see nothing but `co1/reference.fasta`, so for them the
 held-out families are genuinely unseen. A pretrained model may have read them.
 
 We measured that for our own model, because asking others to declare it and not
-declaring it ourselves would be worthless. Twelve novel-side queries were
-searched byte for byte in our pretraining corpus, and all twelve are in it with
-300 or more contiguous identical bases; the median longest stretch is 512, the
-whole row. Nine of the twelve are present in full. The same search on four novel
-queries from our rRNA hold-out, where whole taxa were excluded from pretraining
-by construction, returns longest stretches of 0, 41, 65 and 74 bases against
-320 to 512 on the known side, so the search does report absence when the data
-is absent.
+declaring it ourselves would be worthless.
 
-So for a model pretrained on MIDORI, including ours, this track does not measure
-novelty. It measures whether a query whose family is **absent from the reference
-database** can be told from one whose family is present — which is the question
-a practitioner actually faces, and the question SINTAX and the 4-mer baselines
-answer here on equal terms. If you report a number, say whether your pretraining
-data includes MIDORI, GenBank mitochondrial records or BOLD. On this track that
+**Corrected 17 December 2026.** This section previously reported twelve of
+twelve novel queries present with 300 or more contiguous identical bases. That
+sample was drawn wrong. The held-out side carries ten queries per family in
+family order, so the first twelve rows are two families, and twelve rows of two
+taxa are not twelve observations. The figure below replaces it.
+
+One novel query from each of twelve randomly drawn held-out families (seed
+20261217), searched byte for byte in our pretraining corpus: **nine of the
+twelve** are in it with 300 or more contiguous identical bases, median longest
+stretch 398, quartiles 238 and 512. Three are not: Macrouridae at 0 bases, with
+none of its five 32-mer probes found anywhere in the corpus, and Anthiadidae and
+Diomedeidae at 47 each. Per family the longest stretches are 512, 301, 0, 512,
+47, 512, 315, 512, 477, 512, 320, 47.
+
+The same search on four novel queries from our rRNA hold-out, where whole taxa
+were excluded from pretraining by construction, returns longest stretches of 0,
+41, 65 and 74 bases against 320 to 512 on the known side, so the search does
+report absence when the data is absent.
+
+So for a model pretrained on MIDORI, including ours, this track largely does not
+measure novelty: three families in twelve are genuinely unseen and nine are not.
+What it measures instead is whether a query whose family is **absent from the
+reference database** can be told from one whose family is present — which is the
+question a practitioner actually faces, and the question SINTAX and the 4-mer
+baselines answer here on equal terms. If you report a number, say whether
+your pretraining data includes MIDORI, GenBank mitochondrial records or BOLD. On this track that
 is part of the result, not a footnote to it.
 
 How that holds up as the reference database thins is the depth axis above, and
