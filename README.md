@@ -8,16 +8,21 @@ tags:
   - eDNA
   - 18S
   - 16S
+  - CO1
   - benchmark
   - novelty-detection
-pretty_name: Dark taxa novelty, v1.0
+pretty_name: Dark taxa novelty
 size_categories:
-  - 1K<n<10K
+  - 10K<n<100K
 ---
 
-# Dark taxa novelty, v1.0
+# Dark taxa novelty
 
 **Can a model recognise a taxon it has never seen?**
+
+Two tracks. The rRNA track (v1.0, 18S and 16S, in the root) is frozen and
+unchanged. The CO1 track (v2.0, in `co1/`) asks the same question on 400 held-out
+families instead of 40, and varies reference depth instead of read length.
 
 Below five hundred metres, most of what you sequence from seawater matches no
 named species. A reference database answers that with silence, because a
@@ -29,7 +34,7 @@ There was no fixed set for that question, so everyone reported it on their own
 data and no two numbers could be compared. This one is frozen and versioned, so
 a number measured today still means something next year.
 
-## What is in it
+## What is in it: the rRNA track
 
 | file | what |
 |---|---|
@@ -145,21 +150,137 @@ seven are represented by a single sequence. Count the `group=` labels in
 `novel.fasta` and you get 35, not 40. This paragraph is the correction; the
 files themselves are frozen and unchanged.
 
+## A second track: CO1, and reference depth
+
+The rRNA track above has 40 held-out taxa, of which 35 carry queries. The taxon
+is the unit of resampling, so 35 of them is what sets its resolution: the SINTAX
+row at full read length spans 0.207 over taxa. That is enough to separate a
+model from a word count and not enough to separate two good instruments, which
+sit a few hundredths apart. This track answers the same question on 400 held-out
+families, where the same measurement spans 0.019.
+
+It is a second track, not a second version. The rRNA files above are frozen and
+unchanged.
+
+| file | what |
+|---|---|
+| `co1/reference.fasta` | 20,000 sequences, 40 from each of 500 reference families |
+| `co1/reference.groups` | the family label for each, one per line, same order |
+| `co1/known.fasta` | 3,623 queries from those same families, not in the reference set |
+| `co1/novel.fasta` | 3,999 queries from 400 families held out whole |
+| `co1/benchmark.json` | the held-out families, the counts, and the exact split |
+
+Every sequence is the first 512 clean bases of its record and carries its MIDORI
+identifier, so the full record can be looked up. Bases other than A, C, G and T
+are dropped rather than guessed, which means a row can be a splice across an N in
+the source record.
+
+Run the same two scripts with `--dir co1`, and `--depth` to set how deep the
+reference set is:
+
+```
+python baseline.py --dir co1 --depth 40
+python sintax_baseline.py --dir co1 --depth 40
+```
+
+`--depth N` keeps the first N rows of each group in file order, so everyone gets
+the same subset without sharing a seed. Without `--depth` the full 40 per family
+are used.
+
+### Depth is the axis here, not length
+
+Every sequence in this track is 512 bases, so `--crop` has nothing to vary.
+What varies instead is how deep the reference set is, because thin coverage is
+what the dark taxa question is actually about, and because the instruments
+behave differently along it.
+
+| method | depth 5 | depth 10 | depth 20 | depth 40 |
+|---|---|---|---|---|
+| one centroid per group | 0.6849 | 0.7074 | 0.7167 | 0.7208 |
+| nearest single sequence | 0.7209 | 0.7783 | 0.8341 | 0.8807 |
+| `vsearch --sintax` | 0.8321 | 0.8798 | 0.9168 | 0.9421 |
+
+Measured on 17 December 2026 with vsearch 2.32.0, on 3,623 known against 3,999
+novel queries at every depth. At depth 40, the 95% intervals over rows and over
+taxa: centroid [0.7095, 0.7324] and [0.6943, 0.7470]; nearest single sequence
+[0.8729, 0.8886] and [0.8661, 0.8944]; SINTAX [0.9361, 0.9478] and
+[0.9325, 0.9515].
+
+**That is what the 400 held-out families buy.** The taxon interval on the rRNA
+track spans 0.207 for the same SINTAX measurement; here it spans 0.019. The unit
+of resampling is the held-out taxon, so going from 35 of them to 400 narrows the
+interval by about eleven times, and only then do two good instruments become
+distinguishable.
+
+**The floor's readout matters more here than on the rRNA track.** One centroid
+per group saturates: eight times as many reference sequences buy it 0.0359.
+The nearest single sequence does not saturate: the same eight times buy it
+0.1598. On the rRNA track the nearest readout was worth 0.0281; here it is worth
+0.1599 at depth 40. A model compared against the centroid row alone is compared
+against a floor that cannot use the data it was given.
+
+### What exposure means on this track
+
+The rRNA track is the clean novelty test: its held-out taxa are held out of
+everything.
+
+This track is not that, and the difference has to be stated. The sequences come
+from MIDORI, which is also a pretraining corpus for sequence models — ours
+included. SINTAX and the 4-mer baselines see nothing but `co1/reference.fasta`,
+so for them the held-out families are genuinely unseen. A pretrained model may
+have read them. If you report a number here, say whether your pretraining data
+includes MIDORI, GenBank mitochondrial records or BOLD, because on this track
+that is part of the result.
+
+What this track measures cleanly, for every instrument: whether a query from a
+family that is **absent from the reference database** can be told from one whose
+family is present, and how that holds up as the database thins.
+
+### How the split was made
+
+Whole families are held out, never random rows. 500 families with at least 60
+usable records keep 40 reference rows and give 8 queries each; 400 further
+families are held out entirely and give 10 queries each. Drawn on seed
+20261217 from MIDORI2 UNIQ NUC SP GB274 CO1.
+
+127 genus names that occur in more than one family — real homonyms across
+kingdoms — were dropped whole rather than assigned to one of them.
+
+378 queries were dropped before publication because they are byte-identical to
+a row in the reference set. MIDORI deduplicates on the whole record, and cutting
+every record to 512 bases makes rows equal again: 377 known queries were a free
+point for any nearest-neighbour method, and one novel query was simply present
+in the reference while the set called it unseen. That is why the known side is
+3,623 and not 4,000. The reference set keeps its own duplicates — 18,855
+distinct rows of 20,000 — because each is a real record that happens to share a
+prefix, and the depth axis needs an exact count per family.
+
 ## Sources and licence
 
 Sequences come from:
 
-- [SILVA](https://www.arb-silva.de), CC-BY 4.0
-- [PR2](https://pr2-database.org), MIT
+- [SILVA](https://www.arb-silva.de), CC-BY 4.0 (rRNA track)
+- [PR2](https://pr2-database.org), MIT (rRNA track)
+- [MIDORI2](https://www.reference-midori.info), CC-BY 4.0 (CO1 track), release
+  GB274, version DOI [10.5281/zenodo.24122066](https://doi.org/10.5281/zenodo.24122066),
+  described in Leray, Knowlton & Machida 2022, *Environmental DNA* 4(4):894-907,
+  [10.1002/edn3.303](https://doi.org/10.1002/edn3.303)
 
-Both permit redistribution and commercial use with attribution, which is given
-here and in the FASTA headers. This set is released under CC-BY 4.0 on the same
-terms.
+All three permit redistribution and commercial use with attribution, which is
+given here and in the FASTA headers. This set is released under CC-BY 4.0 on the
+same terms.
+
+The underlying records come from GenBank and ENA. Neither places reuse
+restrictions on submissions, but an individual submitter may claim rights that
+the archive cannot assess or waive, so a record used commercially is worth
+checking at its accession.
 
 ## Versioning
 
-A benchmark that changes is not a benchmark. This set is frozen at v1.0. If a
-second version is ever needed it will sit beside this one, not replace it.
+A benchmark that changes is not a benchmark. The rRNA track is frozen at v1.0
+and nothing in it has changed. The CO1 track sits beside it at v2.0, as that
+promise said a second version would. The two scripts gained `--dir` and
+`--depth`; with no flags they still print exactly the rows above.
 
 ---
 

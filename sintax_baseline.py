@@ -38,6 +38,7 @@ https://github.com/torognes/vsearch). Tested with vsearch 2.32.0.
 from __future__ import annotations
 
 import argparse
+import json
 import re
 import shutil
 import subprocess
@@ -87,6 +88,11 @@ def main() -> int:
     p = argparse.ArgumentParser()
     p.add_argument("--crop", type=int, default=0,
                    help="cut every sequence to this many bases (0 = leave it)")
+    p.add_argument("--dir", default=".",
+                   help="the directory holding the set (rRNA is in the root)")
+    p.add_argument("--depth", type=int, default=0,
+                   help="at most this many reference rows per group "
+                        "(0 = all); the CO1 set carries 40")
     p.add_argument("--threads", type=int, default=4)
     p.add_argument("--randseed", type=int, default=1,
                    help="vsearch's bootstrap seed; see the note below")
@@ -98,11 +104,23 @@ def main() -> int:
         return 1
 
     knip = (lambda s: s[:a.crop]) if a.crop else (lambda s: s)
-    ref = lees("reference.fasta")
-    groepen = [l.strip() for l in open("reference.groups")]
+    hier = Path(a.dir)
+    ref = lees(str(hier / "reference.fasta"))
+    groepen = [l.strip() for l in open(hier / "reference.groups")]
     if len(groepen) != len(ref):
         print("reference.groups does not fit reference.fasta", file=sys.stderr)
         return 1
+
+    if a.depth:
+        # The depth axis: the first N rows of each group, in file order, so
+        # everybody gets the same subset without sharing a seed.
+        gezien, houd = {}, []
+        for i, g in enumerate(groepen):
+            gezien[g] = gezien.get(g, 0) + 1
+            if gezien[g] <= a.depth:
+                houd.append(i)
+        ref = [ref[i] for i in houd]
+        groepen = [groepen[i] for i in houd]
 
     werk = Path(tempfile.mkdtemp(prefix="sintax-bar-"))
     schrijf_db(werk / "db.fasta", ref, groepen, knip)
@@ -118,13 +136,18 @@ def main() -> int:
         return (vertrouwen(werk / "out.tsv", len(rijen)),
                 np.array([groep_van(k) for k, _ in rijen]))
 
-    sk, tk = scoor("known.fasta")
-    sn, tn = scoor("novel.fasta")
+    sk, tk = scoor(str(hier / "known.fasta"))
+    sn, tn = scoor(str(hier / "novel.fasta"))
 
     lengte = f"{a.crop} bases" if a.crop else "whole sequence"
-    print(f"\n  dark-taxa-novelty v1.0   SINTAX bootstrap, {lengte}")
-    print(f"  {len(sk)} known against {len(sn)} novel, "
-          f"{len(set(groepen))} reference groups")
+    diep = f", {a.depth} per group" if a.depth else ""
+    try:
+        versie = json.load(open(hier / "benchmark.json"))["version"]
+    except (OSError, KeyError, ValueError):
+        versie = "?"
+    print(f"\n  dark-taxa-novelty v{versie}   SINTAX bootstrap, {lengte}{diep}")
+    print(f"  {len(sk)} known against {len(sn)} novel, {len(ref)} reference "
+          f"rows in {len(set(groepen))} groups")
     print(f"\n  AUC                      {auc(sk, sn):.4f}")
     for eenheid in ("rijen", "taxa"):
         lo, hi = interval(sk, sn, tk, tn, eenheid)

@@ -1,14 +1,14 @@
 cff-version: 1.2.0
-title: "Dark taxa novelty, v1.0: a frozen benchmark for recognising unseen taxa in marine eDNA"
-message: "If you report a number on this set, please cite it and say which crop you used."
+title: "Dark taxa novelty: frozen benchmarks for recognising unseen taxa in eDNA"
+message: "If you report a number on this set, please cite it and say which track you used, and which crop or which reference depth."
 type: dataset
 authors:
   - family-names: Snooij
     given-names: Niels Karel
     orcid: "https://orcid.org/0009-0001-3411-1062"
     affiliation: Silent Operon
-version: "1.0"
-date-released: "2026-09-22"
+version: "2.0"
+date-released: "2026-12-17"
 license: CC-BY-4.0
 url: "https://github.com/silentoperon/dark-taxa-novelty"
 keywords:
@@ -16,6 +16,7 @@ keywords:
   - novelty detection
   - 16S rRNA
   - 18S rRNA
+  - COI
   - open-set recognition
   - benchmark
 abstract: >-
@@ -28,3 +29,10 @@ abstract: >-
   models do not beat it. Whole taxa are held out rather than random rows,
   because sequences within one taxon are not independent and a random split
   lets a model answer from memory and call it recognition.
+
+  Version 2.0 adds a second track, in co1/, which asks the same question on a
+  different marker and at a different scale: 20,000 CO1 reference sequences from
+  500 families, 7,622 queries, and 400 families held out whole instead of forty.
+  Its second axis is reference depth rather than read length, because a paired
+  test on the rRNA track resolves about 0.03 while instruments differ by less.
+  The rRNA track is unchanged and still v1.0.
