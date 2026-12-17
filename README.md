@@ -225,16 +225,30 @@ The rRNA track is the clean novelty test: its held-out taxa are held out of
 everything.
 
 This track is not that, and the difference has to be stated. The sequences come
-from MIDORI, which is also a pretraining corpus for sequence models — ours
-included. SINTAX and the 4-mer baselines see nothing but `co1/reference.fasta`,
-so for them the held-out families are genuinely unseen. A pretrained model may
-have read them. If you report a number here, say whether your pretraining data
-includes MIDORI, GenBank mitochondrial records or BOLD, because on this track
-that is part of the result.
+from MIDORI, which is also a pretraining corpus for sequence models. SINTAX and
+the 4-mer baselines see nothing but `co1/reference.fasta`, so for them the
+held-out families are genuinely unseen. A pretrained model may have read them.
 
-What this track measures cleanly, for every instrument: whether a query from a
-family that is **absent from the reference database** can be told from one whose
-family is present, and how that holds up as the database thins.
+We measured that for our own model, because asking others to declare it and not
+declaring it ourselves would be worthless. Twelve novel-side queries were
+searched byte for byte in our pretraining corpus, and all twelve are in it with
+300 or more contiguous identical bases; the median longest stretch is 512, the
+whole row. Nine of the twelve are present in full. The same search on four novel
+queries from our rRNA hold-out, where whole taxa were excluded from pretraining
+by construction, returns longest stretches of 0, 41, 65 and 74 bases against
+320 to 512 on the known side, so the search does report absence when the data
+is absent.
+
+So for a model pretrained on MIDORI, including ours, this track does not measure
+novelty. It measures whether a query whose family is **absent from the reference
+database** can be told from one whose family is present — which is the question
+a practitioner actually faces, and the question SINTAX and the 4-mer baselines
+answer here on equal terms. If you report a number, say whether your pretraining
+data includes MIDORI, GenBank mitochondrial records or BOLD. On this track that
+is part of the result, not a footnote to it.
+
+How that holds up as the reference database thins is the depth axis above, and
+it is clean for every instrument.
 
 ### How the split was made
 
